@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +32,7 @@ import com.github.fagnerlima.springspecificationtools.annotation.SpecPeriod;
 import com.github.fagnerlima.springspecificationtools.annotation.SpecPeriodEndDate;
 import com.github.fagnerlima.springspecificationtools.annotation.SpecPeriodStartDate;
 import com.github.fagnerlima.springspecificationtools.sample.SampleTasks;
+import com.github.fagnerlima.springspecificationtools.sample.Tag;
 import com.github.fagnerlima.springspecificationtools.sample.Task;
 import com.github.fagnerlima.springspecificationtools.sample.Task.Status;
 import com.github.fagnerlima.springspecificationtools.sample.TaskRepository;
@@ -276,6 +278,38 @@ class SpecBuilderTest {
             filter.setCreatedOn(LocalDate.of(2026, 1, 5));
 
             assertThat(find(filter)).containsExactly(REVIEW_PULL_REQUEST, WRITE_DOCUMENTATION);
+        }
+
+        @Test
+        void datetimeToDateIncludesFractionalSecondsButNotNextMidnight() {
+            OperationFilter filter = new OperationFilter();
+            filter.setCreatedOn(persistDayBoundaries());
+
+            assertThat(find(filter)).containsExactly("First instant", "Last microsecond", "Last second");
+        }
+
+        @Test
+        void joinedDatetimeToDateUsesTheSameDayBoundaries() {
+            JoinFilter filter = new JoinFilter();
+            filter.setTagCreatedOn(persistDayBoundaries());
+
+            assertThat(find(filter)).containsExactly("First instant", "Last microsecond", "Last second");
+        }
+
+        private LocalDate persistDayBoundaries() {
+            LocalDate day = LocalDate.of(2026, 4, 1);
+            persistTaskAndTag("First instant", day.atStartOfDay());
+            persistTaskAndTag("Last second", day.atTime(23, 59, 59, 500_000_000));
+            persistTaskAndTag("Last microsecond", day.atTime(23, 59, 59, 999_999_000));
+            persistTaskAndTag("Next midnight", day.plusDays(1).atStartOfDay());
+            entityManager.flush();
+            entityManager.clear();
+            return day;
+        }
+
+        private void persistTaskAndTag(String description, LocalDateTime createdAt) {
+            Tag tag = entityManager.persist(new Tag(description, createdAt));
+            entityManager.persist(new Task(description).createdAt(createdAt).tags(tag));
         }
 
         @Test
@@ -799,6 +833,10 @@ class SpecBuilderTest {
     public static class JoinFilter {
 
         @SpecJoin
+        @SpecField(value = "tags.createdAt", operation = SpecOperation.DATETIME_TO_DATE)
+        private LocalDate tagCreatedOn;
+
+        @SpecJoin
         @SpecField("tags.id")
         private List<Long> tagId;
 
@@ -809,6 +847,14 @@ class SpecBuilderTest {
         @SpecJoin
         @SpecField(value = "tags.description", operation = SpecOperation.LIKE_IGNORE_CASE)
         private String tagDescriptionLike;
+
+        public LocalDate getTagCreatedOn() {
+            return tagCreatedOn;
+        }
+
+        public void setTagCreatedOn(LocalDate tagCreatedOn) {
+            this.tagCreatedOn = tagCreatedOn;
+        }
 
         public List<Long> getTagId() {
             return tagId;
