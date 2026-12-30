@@ -180,9 +180,9 @@ public class SpecFactory<T extends Serializable> {
         return (root, query, criteriaBuilder) -> {
             if (operation.equals(SpecOperation.DATETIME_TO_DATE)) {
                 LocalDateTime startOfDay = DateUtils.atStartOfDay(value);
-                LocalDateTime endOfDay = DateUtils.atEndOfDay(value);
 
-                return criteriaBuilder.between(path, startOfDay, endOfDay);
+                return criteriaBuilder.and(criteriaBuilder.greaterThanOrEqualTo(path, startOfDay),
+                        criteriaBuilder.lessThan(path, startOfDay.plusDays(1)));
             }
 
             return create((Path<? extends Comparable>) path, (Comparable) value, operation).toPredicate(root, query, criteriaBuilder);

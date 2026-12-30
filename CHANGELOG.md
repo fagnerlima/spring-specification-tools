@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `DATETIME_TO_DATE` now includes fractional seconds in the last second of the day for both plain and joined
+  fields. The range starts at midnight and excludes midnight of the following day.
+
 ## [1.0.0] - 2026-11-27
 
 ### Changed

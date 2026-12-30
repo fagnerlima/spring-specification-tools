@@ -1,5 +1,7 @@
 package com.github.fagnerlima.springspecificationtools.sample;
 
+import java.time.LocalDateTime;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
@@ -11,11 +13,18 @@ public class Tag extends BaseEntity {
 
     private String description;
 
+    private LocalDateTime createdAt;
+
     protected Tag() {
     }
 
     public Tag(String description) {
         this.description = description;
+    }
+
+    public Tag(String description, LocalDateTime createdAt) {
+        this(description);
+        this.createdAt = createdAt;
     }
 
     public String getDescription() {
